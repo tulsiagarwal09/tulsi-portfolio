@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 96px;
+}
+
+body {
+  background-color: #fdfbf7; /* warm pearl */
+  color: #292524; /* deep charcoal (stone-800) */
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "ss01", "cv01";
+}
+
+/* Ambient editorial backdrop — warm, restrained */
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(150px);
+}
+.aurora::before {
+  width: 48vw;
+  height: 48vw;
+  top: -12vw;
+  left: -8vw;
+  background: radial-gradient(circle, rgba(212, 163, 115, 0.14), transparent 68%);
+}
+.aurora::after {
+  width: 42vw;
+  height: 42vw;
+  bottom: -16vw;
+  right: -10vw;
+  background: radial-gradient(circle, rgba(168, 162, 158, 0.1), transparent 68%);
+}
+
+/* Whisper-thin structural grid */
+.grid-texture {
+  background-image:
+    linear-gradient(rgba(41, 37, 36, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(41, 37, 36, 0.028) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+::selection {
+  background: rgba(212, 163, 115, 0.32);
+  color: #292524;
+}
+
+/* Custom scrollbar — quiet */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #fdfbf7;
+}
+::-webkit-scrollbar-thumb {
+  background: #d6d3d1; /* stone-300 */
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d4a373;
+}
+
+/* Headline gradient — charcoal into camel */
+.text-gradient {
+  background: linear-gradient(135deg, #292524 0%, #8a6a4a 60%, #d4a373 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
