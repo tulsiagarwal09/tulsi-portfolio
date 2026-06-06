@@ -6,27 +6,57 @@ import Reveal from "./Reveal";
 const EMAIL = "agarwal.12@iitj.ac.in";
 const LINKEDIN = "https://www.linkedin.com/in/tulsi-agarwal";
 
+// 1. Create a Google Sheet + Apps Script web app (steps in the chat),
+// 2. paste its deployment URL (ends with /exec) below.
+const SHEET_ENDPOINT =
+  "https://script.google.com/macros/s/AKfycbzt60ArYJwjST3_hCzcXzoKpUAZtWQ3LHxonRjkqolXp5BOU4XFTZK6kD7HrnwChipiZg/exec";
+
 const inputBase =
-  "w-full bg-transparent border-b border-stone-300 py-3 text-stone-800 placeholder:text-xs placeholder:font-semibold placeholder:uppercase placeholder:tracking-widest placeholder:text-stone-400 focus:outline-none focus:border-camel transition-colors";
+  "w-full bg-transparent border-b py-3 text-stone-800 placeholder:text-xs placeholder:font-semibold placeholder:uppercase placeholder:tracking-widest placeholder:text-stone-400 focus:outline-none transition-colors";
 
 export default function Footer() {
   const [form, setForm] = useState({ name: "", company: "", message: "" });
-  const [sent, setSent] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [status, setStatus] = useState("idle"); // idle | sending | sent | error
 
-  const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
-
-  const onSubmit = (e) => {
-    e.preventDefault();
-    const subject = encodeURIComponent(
-      `Inquiry from ${form.name || "a visitor"}${form.company ? ` · ${form.company}` : ""}`
-    );
-    const body = encodeURIComponent(
-      `${form.message}\n\n— ${form.name}${form.company ? `, ${form.company}` : ""}`
-    );
-    // Backend-free: open the visitor's mail client pre-filled.
-    window.location.href = `mailto:${EMAIL}?subject=${subject}&body=${body}`;
-    setSent(true);
+  const update = (key) => (e) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+    if (errors[key]) setErrors((x) => ({ ...x, [key]: undefined }));
   };
+
+  const validate = () => {
+    const e = {};
+    if (!form.name.trim()) e.name = "Please enter your name";
+    if (!form.company.trim()) e.company = "Please enter your company or fund";
+    if (!form.message.trim()) e.message = "Please add a short message";
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const onSubmit = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setStatus("sending");
+    try {
+      await fetch(SHEET_ENDPOINT, {
+        method: "POST",
+        mode: "no-cors", // Apps Script returns an opaque response; the row still saves
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          name: form.name.trim(),
+          company: form.company.trim(),
+          message: form.message.trim(),
+        }),
+      });
+      setStatus("sent");
+      setForm({ name: "", company: "", message: "" });
+    } catch (err) {
+      setStatus("error");
+    }
+  };
+
+  const fieldClass = (key) =>
+    `${inputBase} ${errors[key] ? "border-red-400" : "border-stone-300 focus:border-camel"}`;
 
   return (
     <footer id="contact" className="relative overflow-hidden px-5 py-28 sm:px-8 md:py-40">
@@ -50,41 +80,57 @@ export default function Footer() {
 
           {/* Right column — the executive inquiry form */}
           <Reveal delay={0.1}>
-            <form className="space-y-8" onSubmit={onSubmit}>
-              <input
-                type="text"
-                aria-label="Name"
-                placeholder="Name"
-                value={form.name}
-                onChange={update("name")}
-                className={inputBase}
-              />
-              <input
-                type="text"
-                aria-label="Company or fund"
-                placeholder="Company / Fund"
-                value={form.company}
-                onChange={update("company")}
-                className={inputBase}
-              />
-              <textarea
-                aria-label="Message"
-                placeholder="How can we scale together?"
-                rows="3"
-                value={form.message}
-                onChange={update("message")}
-                className={`${inputBase} resize-none`}
-              />
-              <div className="flex flex-wrap items-center gap-4">
+            <form className="space-y-6" onSubmit={onSubmit} noValidate>
+              <div>
+                <input
+                  type="text"
+                  aria-label="Name"
+                  placeholder="Name"
+                  value={form.name}
+                  onChange={update("name")}
+                  className={fieldClass("name")}
+                />
+                {errors.name && <p className="mt-2 text-xs text-red-500">{errors.name}</p>}
+              </div>
+              <div>
+                <input
+                  type="text"
+                  aria-label="Company or fund"
+                  placeholder="Company / Fund"
+                  value={form.company}
+                  onChange={update("company")}
+                  className={fieldClass("company")}
+                />
+                {errors.company && <p className="mt-2 text-xs text-red-500">{errors.company}</p>}
+              </div>
+              <div>
+                <textarea
+                  aria-label="Message"
+                  placeholder="How can we scale together?"
+                  rows="3"
+                  value={form.message}
+                  onChange={update("message")}
+                  className={`${fieldClass("message")} resize-none`}
+                />
+                {errors.message && <p className="mt-2 text-xs text-red-500">{errors.message}</p>}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="submit"
-                  className="rounded-full bg-camel px-8 py-3 font-medium text-stone-900 transition-transform duration-200 hover:scale-105 hover:bg-camel-dark"
+                  disabled={status === "sending"}
+                  className="rounded-full bg-camel px-8 py-3 font-medium text-stone-900 transition-transform duration-200 hover:scale-105 hover:bg-camel-dark disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Send Inquiry →
+                  {status === "sending" ? "Sending…" : "Send Inquiry →"}
                 </button>
-                {sent && (
-                  <span className="text-sm font-light text-stone-500">
-                    Thanks — opening your email client…
+                {status === "sent" && (
+                  <span className="text-sm font-medium text-camel-dark">
+                    ✓ Thank you — your inquiry has been received.
+                  </span>
+                )}
+                {status === "error" && (
+                  <span className="text-sm font-medium text-red-500">
+                    Something went wrong — please email me directly.
                   </span>
                 )}
               </div>
